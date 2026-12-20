@@ -21,6 +21,7 @@ export interface VehicleState {
   name: string;
   routeId: string;
   routeName: string;
+  routeProgressM: number;
   color: string;
   lat: number;
   lng: number;
@@ -33,9 +34,10 @@ export interface VehicleState {
 
 export interface SimulationSnapshot {
   running: boolean;
+  cornerAwareSpeed: boolean;
   speedMultiplier: number;
   simTimeSeconds: number;
   updatedAt: string;
-  routes: RouteDefinition[];
+  routes: (RouteDefinition & { cumulativeMeters: number[] })[];
   vehicles: VehicleState[];
 }

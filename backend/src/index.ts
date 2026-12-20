@@ -30,8 +30,8 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-app.get('/api/simulation', (_req, res) => {
-  res.json(engine.getSnapshot());
+app.get('/api/simulation', (req, res) => {
+  res.json(engine.getSnapshot(req.query.routes !== '0'));
 });
 
 app.post('/api/simulation/start', (_req, res) => {
@@ -56,6 +56,16 @@ app.post('/api/simulation/speed', (req, res) => {
     return;
   }
   engine.setSpeedMultiplier(speed);
+  res.json(engine.getSnapshot());
+});
+
+app.post('/api/simulation/corner-aware-speed', (req, res) => {
+  const enabled = req.body?.enabled;
+  if (typeof enabled !== 'boolean') {
+    res.status(400).json({ error: 'enabled must be a boolean' });
+    return;
+  }
+  engine.setCornerAwareSpeed(enabled);
   res.json(engine.getSnapshot());
 });
 
