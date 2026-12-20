@@ -1,0 +1,146 @@
+.map-wrapper {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #182739;
+}
+.map-stage { min-width: 0; }
+.fleet-map { position: absolute; inset: 0; }
+.fleet-map .maplibregl-marker { z-index: 1; will-change: auto; }
+.maplibregl-marker:hover, .maplibregl-marker:focus-within { z-index: 3; }
+.maplibregl-marker.is-selected { z-index: 2; }
+
+.map-car {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--car-color);
+  cursor: pointer;
+}
+.car-glyph {
+  width: 36px;
+  height: 54px;
+  display: block;
+  flex: none;
+}
+.map-car .car-glyph {
+  position: absolute;
+  width: 30px;
+  height: 45px;
+  transform: rotate(var(--heading, 0deg));
+}
+.map-car[aria-pressed=true] .car-glyph { width: 34px; height: 51px; }
+.map-car::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: inset 0 0 10px color-mix(in srgb, currentColor 28%, transparent),
+    0 0 0 4px color-mix(in srgb, currentColor 12%, transparent);
+  opacity: 0;
+  transition: opacity .16s;
+}
+.map-car[aria-pressed=true]::before, .map-car:hover::before { opacity: 1; }
+.car-label {
+  position: absolute;
+  top: calc(100% - 2px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  white-space: nowrap;
+  color: #fff;
+  background: #0c1629f5;
+  border: 1px solid #53667f;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font: 700 11px/14px 'Inter Variable', sans-serif;
+  letter-spacing: .03em;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px #0005;
+}
+.car-label::before {
+  content: '';
+  background: var(--car-color);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.is-selected .car-label {
+  top: calc(100% + 5px);
+  color: #071426;
+  background: var(--car-color);
+  border-color: var(--car-color);
+}
+.is-selected .car-label::before { display: none; }
+.map-car[data-label=above] .car-label { top: auto; bottom: calc(100% - 2px); }
+.is-selected .map-car[data-label=above] .car-label { bottom: calc(100% + 5px); }
+.map-car[data-label=left] .car-label { top: auto; right: calc(100% + 5px); }
+.map-car[data-label=right] .car-label { top: auto; left: calc(100% + 5px); }
+.map-car[data-label=hidden]:not(:hover):not(:focus-visible) .car-label { display: none; }
+.zoomed-out .map-car { transform: scale(.8); }
+.zoomed-out .map-car:not(:hover):not([aria-pressed=true]) .car-label { display: none; }
+
+.map-actions, .follow-car {
+  position: absolute;
+  z-index: 4;
+  top: 18px;
+  background: #0e1a2df5;
+  border: 1px solid #3a4e65;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #02091340;
+  overflow: hidden;
+}
+.map-actions { right: 18px; }
+.map-actions button, .follow-car {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #eef6ff;
+  height: 38px;
+}
+.map-actions button {
+  width: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.map-actions button + button { border-top: 1px solid #2f4055; }
+.map-actions svg { width: 18px; height: 18px; }
+.follow-car {
+  left: 18px;
+  gap: 8px;
+  padding: 0 13px;
+  font: 600 12px 'Inter Variable', sans-serif;
+}
+.follow-car svg { color: #53c6ff; }
+.follow-car[aria-pressed=true] { border-color: #53c6ff; background: #123952; }
+.map-actions button:hover, .follow-car:hover { background-color: #213851; }
+.fleet-map .maplibregl-ctrl-attrib {
+  background: #0c1629d6;
+  color: #c4d3e2;
+  padding: 1px 7px;
+  font-size: 11px;
+}
+.fleet-map .maplibregl-ctrl-attrib a { color: inherit; }
+.fleet-map .maplibregl-ctrl-scale {
+  background: #0c162989;
+  color: #e2effa;
+  border-color: #abc2d7;
+  border-width: 1px;
+  text-align: center;
+  line-height: 15px;
+}
+@media (max-width: 600px) {
+  .map-actions { top: 10px; right: 10px; }
+  .follow-car { top: 10px; left: 10px; }
+}

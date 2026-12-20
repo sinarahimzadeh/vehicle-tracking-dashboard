@@ -1,9 +1,10 @@
-import { Pause, Play, RotateCcw, Radio } from 'lucide-react';
+import { Pause, Play, RotateCcw, Radio, Timer } from 'lucide-react';
 import { ConnectionStatus } from '../types';
 
 interface TopBarProps {
   running: boolean;
   speedMultiplier: number;
+  cornerAwareSpeed: boolean;
   simTimeSeconds: number;
   status: ConnectionStatus;
   actionLoading: boolean;
@@ -11,6 +12,7 @@ interface TopBarProps {
   onPause: () => void;
   onReset: () => void;
   onSpeedChange: (speed: number) => void;
+  onCornerAwareSpeedChange: (enabled: boolean) => void;
 }
 
 const SPEED_OPTIONS = [1, 2, 5];
@@ -25,6 +27,7 @@ function formatClock(totalSeconds: number): string {
 export function TopBar({
   running,
   speedMultiplier,
+  cornerAwareSpeed,
   simTimeSeconds,
   status,
   actionLoading,
@@ -32,10 +35,11 @@ export function TopBar({
   onPause,
   onReset,
   onSpeedChange,
+  onCornerAwareSpeedChange,
 }: TopBarProps) {
   const statusLabel =
     status === 'connected'
-      ? 'Live (1s poll)'
+      ? running ? 'Live' : 'Paused'
       : status === 'connecting'
       ? 'Waking server...'
       : 'Reconnecting...';
@@ -43,20 +47,20 @@ export function TopBar({
   return (
     <header className="top-bar">
       <div className="brand">
-        <span className="brand-dot" />
+        <img src={import.meta.env.BASE_URL + 'fleet.svg'} width="38" height="38" alt="" />
         <div>
           <h1>Belval Fleet Monitor</h1>
-          <p className="brand-sub">Esch-sur-Alzette / Belval, Luxembourg</p>
+          <p className="brand-sub">Esch-sur-Alzette, Luxembourg</p>
         </div>
       </div>
 
       <div className="top-controls">
         <div className="clock-box" title="Simulated elapsed time">
-          <span className="clock-label">SIM CLOCK</span>
+          <Timer size={17} />
           <span className="clock-value">{formatClock(simTimeSeconds)}</span>
         </div>
 
-        <div className={`status-pill status-${status}`}>
+        <div className={`status-pill status-${status}`} data-running={running}>
           <Radio size={14} />
           <span>{statusLabel}</span>
         </div>
@@ -112,6 +116,7 @@ export function TopBar({
                 key={opt}
                 type="button"
                 className={`chip ${speedMultiplier === opt ? 'chip-active' : ''}`}
+                aria-pressed={speedMultiplier === opt}
                 onClick={() => onSpeedChange(opt)}
                 disabled={actionLoading}
               >
@@ -120,6 +125,21 @@ export function TopBar({
             ))}
           </div>
         </div>
+
+        <button
+          type="button"
+          className="corner-switch"
+          role="switch"
+          aria-checked={cornerAwareSpeed}
+          disabled={actionLoading || status !== 'connected'}
+          onClick={() => onCornerAwareSpeedChange(!cornerAwareSpeed)}
+          title={cornerAwareSpeed
+            ? 'Cars slow for bends. Switch off for the original speeds and timed stops.'
+            : 'Original speeds and timed stops. Switch on to slow for bends.'}
+        >
+          Corner-aware speed
+          <span className="switch-track" aria-hidden="true" />
+        </button>
       </div>
     </header>
   );

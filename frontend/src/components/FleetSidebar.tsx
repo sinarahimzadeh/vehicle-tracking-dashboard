@@ -1,4 +1,5 @@
-import { Plus, Car } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { CarGlyph } from './CarGlyph';
 import { VehicleState } from '../types';
 
 interface FleetSidebarProps {
@@ -28,7 +29,7 @@ export function FleetSidebar({
   return (
     <aside className="sidebar-left">
       <div className="panel-header">
-        <h2>Fleet Overview</h2>
+        <h2>Fleet overview</h2>
         <button
           type="button"
           className="btn btn-primary btn-sm"
@@ -36,7 +37,7 @@ export function FleetSidebar({
           disabled={actionLoading}
         >
           <Plus size={15} />
-          Add Vehicle
+          Add vehicle
         </button>
       </div>
 
@@ -54,12 +55,12 @@ export function FleetSidebar({
           <span className="stat-value text-amber">{stoppedCount}</span>
         </div>
         <div className="stat-card">
-          <span className="stat-label">Avg Speed</span>
-          <span className="stat-value">{avgSpeed} km/h</span>
+            <span className="stat-label">Avg. speed</span>
+            <span className="stat-value">{avgSpeed.toFixed(1)} <small>km/h</small></span>
         </div>
       </div>
 
-      <div className="section-title">Active Vehicles</div>
+      <div className="section-title">Vehicles</div>
 
       <div className="vehicle-list">
         {vehicles.map((v) => {
@@ -69,25 +70,19 @@ export function FleetSidebar({
               key={v.id}
               type="button"
               className={`vehicle-item ${isSelected ? 'vehicle-item-selected' : ''}`}
+              aria-pressed={isSelected}
+              style={{ borderColor: isSelected ? v.color : undefined }}
               onClick={() => onSelect(v.id)}
             >
-              <div className="vehicle-item-top">
-                <span className="vehicle-badge">
-                  <span
-                    className="vehicle-dot"
-                    style={{ backgroundColor: v.color }}
-                  />
-                  <Car size={14} />
-                  <strong>{v.id}</strong>
-                </span>
-                <span className={`badge badge-${v.status}`}>
-                  {v.status === 'moving' ? 'Moving' : 'Stopped'}
-                </span>
-              </div>
-              <div className="vehicle-item-sub">
+              <CarGlyph color={v.color} />
+              <span className="vehicle-info">
+                <strong>{v.id}</strong>
                 <span>{v.routeName}</span>
-                <span className="mono">{v.speedKmh.toFixed(1)} km/h</span>
-              </div>
+              </span>
+              <span className="vehicle-speed">
+                <strong>{v.speedKmh.toFixed(1)} <small>km/h</small></strong>
+                <span className={`badge badge-${v.status}`}>{v.status}</span>
+              </span>
             </button>
           );
         })}

@@ -9,91 +9,64 @@ export function useSimulation() {
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [actionLoading, setActionLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const hasConnectedOnce = useRef(false);
+  const pending = useRef<AbortController | null>(null);
+  const routes = useRef<SimulationSnapshot['routes']>([]);
 
-  const fetchSnapshot = useCallback(async () => {
+  const request = useCallback(async (action?: string, body?: Record<string, unknown>) => {
+    // A user action supersedes a pending poll. Never let a late response rewind the cars.
+    if (!action && pending.current) return;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    if (action) setActionLoading(true);
+
     try {
-      const res = await fetch(`${API_BASE}/api/simulation`, { cache: 'no-store' });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data: SimulationSnapshot = await res.json();
-      setSnapshot(data);
+      const suffix = action ? '/' + action : routes.current.length ? '?routes=0' : '';
+      const res = await fetch(API_BASE + '/api/simulation' + suffix, {
+        method: action ? 'POST' : 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body && JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (controller.signal.aborted) return;
+      const next: SimulationSnapshot = data.snapshot ?? data;
+      if (!routes.current.length) routes.current = next.routes;
+      setSnapshot({ ...next, routes: routes.current });
       setStatus('connected');
       setErrorMessage(null);
-      hasConnectedOnce.current = true;
+      return data.vehicle?.id as string | undefined;
     } catch (err) {
-      setStatus(hasConnectedOnce.current ? 'reconnecting' : 'connecting');
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to reach simulation server'
-      );
+      if (controller.signal.aborted) return;
+      setStatus(routes.current.length ? 'reconnecting' : 'connecting');
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to reach simulation server');
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        if (action) setActionLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void fetchSnapshot();
-    const timer = window.setInterval(() => {
-      void fetchSnapshot();
-    }, POLL_INTERVAL_MS);
-
-    return () => window.clearInterval(timer);
-  }, [fetchSnapshot]);
-
-  const sendAction = useCallback(async (path: string, body?: Record<string, unknown>) => {
-    setActionLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const payload = await res.json();
-      const nextSnapshot: SimulationSnapshot = payload.snapshot ?? payload;
-      setSnapshot(nextSnapshot);
-      setStatus('connected');
-      setErrorMessage(null);
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Action failed');
-    } finally {
-      setActionLoading(false);
-    }
-  }, []);
-
-  const start = useCallback(() => sendAction('/api/simulation/start'), [sendAction]);
-  const pause = useCallback(() => sendAction('/api/simulation/pause'), [sendAction]);
-  const reset = useCallback(() => sendAction('/api/simulation/reset'), [sendAction]);
-  const setSpeed = useCallback(
-    (speedMultiplier: number) => sendAction('/api/simulation/speed', { speedMultiplier }),
-    [sendAction]
-  );
-  const addVehicle = useCallback(async () => {
-    setActionLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/simulation/vehicles`, { method: 'POST' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const payload = await res.json();
-      setSnapshot(payload.snapshot);
-      return payload.vehicle?.id as string | undefined;
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to add vehicle');
-      return undefined;
-    } finally {
-      setActionLoading(false);
-    }
-  }, []);
+    void request();
+    const timer = window.setInterval(() => void request(), POLL_INTERVAL_MS);
+    return () => {
+      window.clearInterval(timer);
+      pending.current?.abort();
+      pending.current = null;
+    };
+  }, [request]);
 
   return {
-    snapshot,
-    status,
-    actionLoading,
-    errorMessage,
-    start,
-    pause,
-    reset,
-    setSpeed,
-    addVehicle,
+    snapshot, status, actionLoading, errorMessage,
+    start: () => request('start'),
+    pause: () => request('pause'),
+    reset: () => request('reset'),
+    setSpeed: (speedMultiplier: number) => request('speed', { speedMultiplier }),
+    setCornerAwareSpeed: (enabled: boolean) => request('corner-aware-speed', { enabled }),
+    addVehicle: () => request('vehicles'),
   };
 }

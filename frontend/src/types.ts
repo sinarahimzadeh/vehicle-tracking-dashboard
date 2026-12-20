@@ -8,6 +8,7 @@ export interface RouteDefinition {
   name: string;
   color: string;
   waypoints: LatLng[];
+  cumulativeMeters: number[];
 }
 
 export interface TelemetryPoint {
@@ -21,6 +22,7 @@ export interface VehicleState {
   name: string;
   routeId: string;
   routeName: string;
+  routeProgressM: number;
   color: string;
   lat: number;
   lng: number;
@@ -33,6 +35,7 @@ export interface VehicleState {
 
 export interface SimulationSnapshot {
   running: boolean;
+  cornerAwareSpeed: boolean;
   speedMultiplier: number;
   simTimeSeconds: number;
   updatedAt: string;

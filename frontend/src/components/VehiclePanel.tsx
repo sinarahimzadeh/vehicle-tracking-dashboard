@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { VehicleState } from '../types';
+import { CarGlyph } from './CarGlyph';
 
 interface VehiclePanelProps {
   vehicle: VehicleState | null;
@@ -37,10 +38,7 @@ export function VehiclePanel({ vehicle, onClose }: VehiclePanelProps) {
     <aside className="sidebar-right">
       <div className="panel-header">
         <div className="panel-title-wrap">
-          <span
-            className="vehicle-dot-lg"
-            style={{ backgroundColor: vehicle.color }}
-          />
+          <CarGlyph color={vehicle.color} />
           <div>
             <h2>{vehicle.id}</h2>
             <p className="panel-sub">{vehicle.routeName}</p>
@@ -61,7 +59,10 @@ export function VehiclePanel({ vehicle, onClose }: VehiclePanelProps) {
         <span className={`badge badge-${vehicle.status}`}>
           {vehicle.status === 'moving' ? 'Moving' : 'Stopped'}
         </span>
-        <span className="mono muted">Heading {vehicle.headingDeg}°</span>
+        <span className="heading">
+          <Navigation size={14} style={{ transform: `rotate(${vehicle.headingDeg - 45}deg)` }} />
+          Heading {vehicle.headingDeg}°
+        </span>
       </div>
 
       <div className="metrics-grid">
@@ -69,17 +70,17 @@ export function VehiclePanel({ vehicle, onClose }: VehiclePanelProps) {
           <span className="metric-label">
             <Gauge size={13} /> Speed
           </span>
-          <span className="metric-value">{vehicle.speedKmh.toFixed(1)} km/h</span>
+          <span className="metric-value">{vehicle.speedKmh.toFixed(1)} <small>km/h</small></span>
         </div>
         <div className="metric-box">
           <span className="metric-label">
             <Navigation size={13} /> Distance
           </span>
-          <span className="metric-value">{vehicle.distanceKm.toFixed(2)} km</span>
+          <span className="metric-value">{vehicle.distanceKm.toFixed(2)} <small>km</small></span>
         </div>
         <div className="metric-box metric-wide">
           <span className="metric-label">
-            <MapPin size={13} /> Position (Lat, Lng)
+            <MapPin size={13} /> Position (lat, lng)
           </span>
           <span className="metric-value mono">
             {vehicle.lat.toFixed(5)}, {vehicle.lng.toFixed(5)}
@@ -88,18 +89,19 @@ export function VehiclePanel({ vehicle, onClose }: VehiclePanelProps) {
       </div>
 
       <div className="chart-card">
-        <h3>Live Speed Over Time (km/h)</h3>
+        <h3>Live speed <small>km/h</small></h3>
         <div className="chart-box">
-          <ResponsiveContainer width="100%" height={175}>
+          <ResponsiveContainer width="100%" height="100%">
             <LineChart data={vehicle.history}>
-              <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
+              <CartesianGrid vertical={false} stroke="#2d4056" strokeDasharray="3 4" />
               <XAxis
                 dataKey="time"
-                stroke="#64748b"
+                stroke="#90a5bb"
+                axisLine={false} tickLine={false} tickMargin={10}
                 tick={{ fontSize: 10 }}
                 minTickGap={20}
               />
-              <YAxis stroke="#64748b" tick={{ fontSize: 10 }} domain={[0, 65]} width={30} />
+              <YAxis stroke="#90a5bb" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} domain={[0, 60]} width={26} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: '#0f172a',
@@ -112,8 +114,8 @@ export function VehiclePanel({ vehicle, onClose }: VehiclePanelProps) {
                 type="monotone"
                 dataKey="speedKmh"
                 name="Speed (km/h)"
-                stroke="#38bdf8"
-                strokeWidth={2}
+                stroke={vehicle.color}
+                strokeWidth={2.5}
                 dot={false}
                 isAnimationActive={false}
               />
@@ -123,18 +125,25 @@ export function VehiclePanel({ vehicle, onClose }: VehiclePanelProps) {
       </div>
 
       <div className="chart-card">
-        <h3>Cumulative Distance (km)</h3>
+        <h3>Cumulative distance <small>km</small></h3>
         <div className="chart-box">
-          <ResponsiveContainer width="100%" height={175}>
+          <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={vehicle.history}>
-              <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
+              <defs>
+                <linearGradient id="distance-fill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stopColor="#34d399" stopOpacity=".36" />
+                  <stop offset="1" stopColor="#34d399" stopOpacity=".02" />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke="#2d4056" strokeDasharray="3 4" />
               <XAxis
                 dataKey="time"
-                stroke="#64748b"
+                stroke="#90a5bb"
+                axisLine={false} tickLine={false} tickMargin={10}
                 tick={{ fontSize: 10 }}
                 minTickGap={20}
               />
-              <YAxis stroke="#64748b" tick={{ fontSize: 10 }} width={35} />
+              <YAxis stroke="#90a5bb" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} width={42} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: '#0f172a',
@@ -148,7 +157,7 @@ export function VehiclePanel({ vehicle, onClose }: VehiclePanelProps) {
                 dataKey="distanceKm"
                 name="Distance (km)"
                 stroke="#34d399"
-                fill="rgba(52, 211, 153, 0.2)"
+                fill="url(#distance-fill)"
                 strokeWidth={2}
                 isAnimationActive={false}
               />

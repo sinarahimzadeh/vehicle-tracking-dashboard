@@ -15,18 +15,19 @@ export function App() {
     pause,
     reset,
     setSpeed,
+    setCornerAwareSpeed,
     addVehicle,
   } = useSimulation();
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>('CAR-01');
 
   const vehicles = snapshot?.vehicles ?? [];
   const routes = snapshot?.routes ?? [];
 
-  // Clear local selection if reset removed a spawned vehicle
+  // Return to the campus car if a reset removed the selected vehicle.
   useEffect(() => {
     if (selectedId && vehicles.length > 0 && !vehicles.some((v) => v.id === selectedId)) {
-      setSelectedId(null);
+      setSelectedId(vehicles[0].id);
     }
   }, [selectedId, vehicles]);
 
@@ -44,6 +45,7 @@ export function App() {
       <TopBar
         running={snapshot?.running ?? false}
         speedMultiplier={snapshot?.speedMultiplier ?? 1}
+        cornerAwareSpeed={snapshot?.cornerAwareSpeed ?? true}
         simTimeSeconds={snapshot?.simTimeSeconds ?? 0}
         status={status}
         actionLoading={actionLoading}
@@ -51,6 +53,7 @@ export function App() {
         onPause={pause}
         onReset={reset}
         onSpeedChange={setSpeed}
+        onCornerAwareSpeedChange={setCornerAwareSpeed}
       />
 
       {!snapshot && (
@@ -74,6 +77,7 @@ export function App() {
 
         <section className="map-stage">
           <MapView
+            running={snapshot?.running ?? false}
             routes={routes}
             vehicles={vehicles}
             selectedId={selectedId}
