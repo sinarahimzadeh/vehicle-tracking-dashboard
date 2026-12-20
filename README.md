@@ -1,80 +1,84 @@
-# Live Vehicle Tracking Dashboard (Belval / Esch-sur-Alzette)
+# Belval Fleet Monitor
 
-A real-time digital-twin dashboard displaying simulated vehicles moving along road routes in **Belval / Esch-sur-Alzette, Luxembourg**, with live telemetry charts and simulation controls.
+Five simulated cars drive along real streets around Belval and Esch-sur-Alzette, Luxembourg. Select a car on the map or in the fleet list to see its route, position, speed and total distance travelled.
 
-## Tech Stack
+![Five cars on the map and two charts showing CAR-01 slowing down and accelerating through its first turn](docs/dashboard.png)
 
-- **Frontend:** React, TypeScript, Vite, React Leaflet (OpenStreetMap), Recharts
-- **Backend:** Node.js, Express, TypeScript
-- **Communication:** 1-second REST polling (`GET /api/simulation`)
-- **Hosting:** GitHub Pages (Frontend) + Render (Backend)
+## Run locally
 
-## Project Structure
+Use Node.js 22 or 24, npm and a browser with WebGL 2. The map needs internet access. No API key or database is required.
 
-```text
-vehicle-tracking-dashboard/
-├── backend/                   # Express + TypeScript simulation API
-│   └── src/
-│       ├── index.ts           # HTTP server & REST endpoints
-│       ├── routes.ts          # 5 Belval / Esch-sur-Alzette road loops
-│       ├── simulation.ts      # Vehicle kinematics, stops, and history
-│       ├── simulation.test.ts # Unit tests
-│       └── types.ts
-├── frontend/                  # React + TypeScript + Vite dashboard
-│   └── src/
-│       ├── components/
-│       │   ├── TopBar.tsx       # Clock, status, Start/Pause/Reset, speed
-│       │   ├── FleetSidebar.tsx # Fleet stats, vehicle list, Add Vehicle
-│       │   ├── MapView.tsx      # Leaflet map + smooth marker animation
-│       │   └── VehiclePanel.tsx # Selected car details + 2 live charts
-│       ├── App.tsx
-│       ├── App.css
-│       ├── types.ts
-│       └── useSimulation.ts     # 1-second REST polling & action helpers
-├── .github/workflows/deploy.yml
-├── render.yaml
-└── README.md
-```
+Open two terminals in the project root and leave both running.
 
-## Architecture & Design Decisions
+**Terminal 1 — simulation server**
 
-- **1-Second REST Polling over WebSockets:** Chosen for simplicity, transparent debugging in browser DevTools, and reliable compatibility with free-tier hosting (such as Render sleep/wake cycles). One `GET /api/simulation` response delivers the entire fleet snapshot every second, and the frontend smoothly interpolates each marker's coordinates between updates.
-- **Shared Backend Simulation + Local Browser Selection:** The backend maintains one shared fleet simulation, so global controls (`Start`, `Pause`, `Reset`, `Add Vehicle`, playback speed) affect everyone viewing the dashboard. Vehicle selection remains local to each browser tab so multiple reviewers can inspect different cars independently.
-
-## Local Setup
-
-### 1. Backend
-```bash
+```sh
 cd backend
-npm install
+npm ci
 npm run dev
 ```
-Runs at `http://localhost:4000` (health check: `GET /api/health`).
 
-Run unit tests:
-```bash
-cd backend
-npm test
-```
+**Terminal 2 — dashboard**
 
-### 2. Frontend
-```bash
+```sh
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
-Runs at `http://localhost:5173`. To point at a custom API URL, set `VITE_API_URL` in `frontend/.env`.
 
-## Deployment (Render + GitHub Pages)
+Open [the dashboard](http://localhost:5173/). If it stays on “Connecting”, check [the server status](http://localhost:4000/api/health).
 
-1. **Backend (Render):** Create a new Web Service from this repo using `backend` as the root directory (or deploy via `render.yaml`), build command `npm install && npm run build`, start command `npm start`.
-2. **Frontend (GitHub Pages):**
-   - In your GitHub repo settings: **Settings → Pages → Source: GitHub Actions**.
-   - Add a repository variable **Settings → Secrets and variables → Actions → Variables**: `VITE_API_URL` = your Render service URL (e.g. `https://your-backend.onrender.com`).
-   - Push to `main` to trigger `.github/workflows/deploy.yml`.
+## Try the first turn
 
-## Known Limitations
+1. Turn on **Corner-aware speed**, click **Reset**, then **Follow CAR-01**.
+2. Watch the speed chart. Around 19 seconds in, the car takes its first corner at about 15 km/h. It returns to 43 km/h on the next straight. The distance line gets steeper as the car speeds up.
+3. Switch **Corner-aware speed** off and reset again. The car now varies its speed in a repeating pattern and stops on a timer.
 
-- Simulation state is stored in memory and resets if the backend process restarts.
-- Render's free tier spins down after inactivity; initial requests can take ~30–60 seconds to wake the server (the UI displays a connecting banner during wake-up).
-- Vehicle motion and stops are synthetically generated along predefined Belval/Esch road loops rather than live GPS/traffic feeds.
+Switching modes preserves the trip history. **Reset** clears it and restarts the five original cars at 1× in the selected mode.
+
+| Control | What it does |
+| --- | --- |
+| Start / Pause | Resume or freeze the simulation. |
+| 1× / 2× / 5× | Change how fast simulated time passes. |
+| Add vehicle | Put another car on an existing route. |
+| Fit all routes | Stop following a car and show the whole fleet. |
+
+## How it works
+
+The **Node.js backend** runs the [simulation](backend/src/simulation.ts) every 250 milliseconds. It calculates how far each car has moved along a [saved route](backend/src/routes.ts). In corner-aware mode, the [driving model](backend/src/driving.ts) looks ahead for bends and slows the car before it turns.
+
+The **React frontend** uses MapLibre to display the cars and Recharts to plot the [selected car’s speed and distance](frontend/src/components/VehiclePanel.tsx). Both the frontend and backend use TypeScript.
+
+Clicking **Pause** sends `POST /api/simulation/pause` to the server. It freezes the clock for everyone. Selecting a car only changes your own view.
+
+### Why REST polling?
+
+The [browser](frontend/src/useSimulation.ts) calls the [Express API](backend/src/index.ts) once a second. The first request, `GET /api/simulation`, includes the routes. Later polls use `?routes=0` to skip that data.
+
+For five cars, polling is easy to debug and retry. One update per second is enough because the [animation](frontend/src/vehicleMotion.ts) uses the recorded speeds to move each car smoothly along the road between updates.
+
+## Tests and builds
+
+After installing dependencies, run these from the project root.
+
+```sh
+npm --prefix backend test
+npm --prefix backend run build
+npm --prefix frontend run build
+```
+
+## Deployment
+
+1. Deploy the backend on Render using [render.yaml](render.yaml).
+2. Set the GitHub repository variable `VITE_API_URL` to the Render service URL without `/api`.
+3. Choose GitHub Actions as the Pages source. In the Actions tab, manually run [Deploy Frontend to GitHub Pages](.github/workflows/deploy.yml).
+
+For a different local server, set `VITE_API_URL` in `frontend/.env` and restart Vite.
+
+## Limitations and map data
+
+- Everyone connected to the same server shares the playback controls, fleet and driving mode.
+- The server keeps trips in memory. Restarting it clears the history. A sleeping Render service may take a moment to respond.
+- Speeds and stops are simulated. The dashboard has no live GPS or traffic feed.
+
+The map uses [OpenStreetMap vector tiles](https://operations.osmfoundation.org/policies/vector/). The routes were prepared with [OSRM](https://project-osrm.org/) using data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the ODbL.
