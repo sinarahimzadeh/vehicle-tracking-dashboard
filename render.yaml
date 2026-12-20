@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: vehicle-tracking-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: CORS_ORIGIN
+        value: "*"
